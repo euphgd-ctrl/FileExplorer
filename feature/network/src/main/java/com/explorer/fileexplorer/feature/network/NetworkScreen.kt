@@ -1,6 +1,7 @@
 package com.explorer.fileexplorer.feature.network
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -132,10 +133,14 @@ class NetworkViewModel @Inject constructor(
     }
 
     fun navigateRemoteUp() {
-        val current = _state.value.remotePath
-        val parent = current.trimEnd('/').substringBeforeLast('/', "/")
         val connId = _state.value.browsingConnectionId ?: return
+        val parent = remoteParentPath(_state.value.remotePath) ?: return
         browseRemote(connId, parent)
+    }
+
+    /** Back goes up one folder inside the connection and leaves the browser only at its root. */
+    fun navigateRemoteBack() {
+        if (remoteParentPath(_state.value.remotePath) == null) closeBrowser() else navigateRemoteUp()
     }
 
     fun onRemoteItemClick(item: FileItem) {
@@ -275,8 +280,8 @@ fun NetworkScreen(
             isLoading = state.isLoadingRemote,
             connectionName = state.connections.firstOrNull { it.id == state.browsingConnectionId }?.name ?: "Remote",
             onNavigateUp = viewModel::navigateRemoteUp,
+            onBack = viewModel::navigateRemoteBack,
             onItemClick = viewModel::onRemoteItemClick,
-            onClose = viewModel::closeBrowser,
             onCreateFolder = viewModel::createRemoteFolder,
         )
         return
@@ -434,11 +439,12 @@ private fun RemoteBrowserScreen(
     isLoading: Boolean,
     connectionName: String,
     onNavigateUp: () -> Unit,
+    onBack: () -> Unit,
     onItemClick: (FileItem) -> Unit,
-    onClose: () -> Unit,
     onCreateFolder: (String) -> Unit,
 ) {
     var showNewFolder by remember { mutableStateOf(false) }
+    BackHandler(onBack = onBack)
 
     Scaffold(
         topBar = {
@@ -450,7 +456,7 @@ private fun RemoteBrowserScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
-                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(DesignSystemR.string.back)) } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(DesignSystemR.string.back)) } },
                 actions = {
                     IconButton(onClick = onNavigateUp) { Icon(Icons.Filled.ArrowUpward, stringResource(DesignSystemR.string.up)) }
                     IconButton(onClick = { showNewFolder = true }) { Icon(Icons.Filled.CreateNewFolder, stringResource(DesignSystemR.string.new_folder)) }
