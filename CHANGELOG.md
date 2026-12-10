@@ -2,6 +2,11 @@
 
 All notable changes to FileExplorer will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- Shizuku commands can no longer hang the Android/data listing forever: every call now has a deadline (30 s for listings and metadata, 10 min for copy, move, delete, size, search and checksum), and a timed-out call shows the "Unable to open folder" error instead of a spinner. The Shizuku user service also kills its shell when a command runs past its deadline. The service interface changed, so the service version is bumped to 2.
+
 ## [v1.6.2], 2026-09-05
 
 ### Changed

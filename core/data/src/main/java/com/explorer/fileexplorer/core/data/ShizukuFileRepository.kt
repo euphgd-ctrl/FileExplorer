@@ -87,6 +87,7 @@ class ShizukuFileRepository @Inject constructor(
             val targetPath = requireNotNull(ShizukuPaths.child(destination, targetName))
             val result = shizukuManager.execute(
                     "cp $flags -- ${ShizukuPaths.shellQuote(source)} ${ShizukuPaths.shellQuote(targetPath)}",
+                    timeoutMs = ShizukuManager.LONG_TIMEOUT_MS,
                 )
             if (!result.isSuccess) return@withContext Result.failure(commandFailure(RepositoryOperation.COPY, result.output))
             count++
@@ -117,6 +118,7 @@ class ShizukuFileRepository @Inject constructor(
             val targetPath = requireNotNull(ShizukuPaths.child(destination, targetName))
             val result = shizukuManager.execute(
                     "mv $flags -- ${ShizukuPaths.shellQuote(source)} ${ShizukuPaths.shellQuote(targetPath)}",
+                    timeoutMs = ShizukuManager.LONG_TIMEOUT_MS,
                 )
             if (!result.isSuccess) return@withContext Result.failure(commandFailure(RepositoryOperation.MOVE, result.output))
             count++
@@ -168,7 +170,7 @@ class ShizukuFileRepository @Inject constructor(
         var count = 0
         for (path in paths) {
             onProgress(path.substringAfterLast('/'))
-            val result = shizukuManager.execute("rm -rf -- ${ShizukuPaths.shellQuote(path)}")
+            val result = shizukuManager.execute("rm -rf -- ${ShizukuPaths.shellQuote(path)}", ShizukuManager.LONG_TIMEOUT_MS)
             if (!result.isSuccess) return@withContext Result.failure(commandFailure(RepositoryOperation.DELETE, result.output))
             count++
         }
@@ -216,7 +218,7 @@ class ShizukuFileRepository @Inject constructor(
             throw unsupportedRepositoryOperation(capabilities.provider, RepositoryOperation.SIZE)
         }
         paths.sumOf { path ->
-            val result = shizukuManager.execute("du -sk -- ${ShizukuPaths.shellQuote(path)}")
+            val result = shizukuManager.execute("du -sk -- ${ShizukuPaths.shellQuote(path)}", ShizukuManager.LONG_TIMEOUT_MS)
             if (!result.isSuccess) throw commandFailure(RepositoryOperation.SIZE, result.output)
             result.output.lineSequence().firstOrNull()?.trim()?.substringBefore(' ')?.toLongOrNull()?.times(1024)
                 ?: throw repositoryException(
@@ -242,7 +244,7 @@ class ShizukuFileRepository @Inject constructor(
         val hiddenFilter = if (!includeHidden) "! -name ${ShizukuPaths.shellQuote(".*")}" else ""
         val command = "find ${ShizukuPaths.shellQuote(rootPath)} -maxdepth 5 " +
             "${if (regex) "-regex" else "-iname"} ${ShizukuPaths.shellQuote(pattern)} $hiddenFilter -print"
-        val result = shizukuManager.execute(command)
+        val result = shizukuManager.execute(command, ShizukuManager.LONG_TIMEOUT_MS)
         if (!result.isSuccess) throw commandFailure(RepositoryOperation.SEARCH, result.output)
         result.output.lineSequence().filter { it.isNotBlank() }.forEach { path ->
             getFileInfo(path.trim())?.let { emit(it) }
@@ -260,7 +262,7 @@ class ShizukuFileRepository @Inject constructor(
             "SHA-512", "SHA512" -> "sha512sum"
             else -> "sha256sum"
         }
-        val result = shizukuManager.execute("$command ${ShizukuPaths.shellQuote(path)}")
+        val result = shizukuManager.execute("$command ${ShizukuPaths.shellQuote(path)}", ShizukuManager.LONG_TIMEOUT_MS)
         if (!result.isSuccess) throw commandFailure(RepositoryOperation.CHECKSUM, result.output)
         result.output.lineSequence().firstOrNull()?.substringBefore(' ')
             ?.takeIf { it.isNotBlank() }

@@ -11,7 +11,8 @@ Open GitHub issues checked against this list on 2026-09-26. Neither was on the l
 - [ ] P1: Android/data never finishes loading through Shizuku (issue #3)
   Reported: Hot12345, 2026-09-14, v1.6.2 on Android 16, bug, no log.
   Why: with Shizuku running and the app authorized, opening Android/data shows the loading state forever. On Android 16 the shell user may need the directory listed through a different path (the `/storage/emulated/0/Android/data` walk fails under the new restrictions, or the binder call never returns and there is no timeout).
-  Next: reproduce on the S22 with Shizuku; add a timeout with an error state to the Shizuku listing path so it can never spin forever; then fix the listing itself.
+  Done (unreleased): every Shizuku command has a deadline and a timed-out listing shows an error instead of spinning (`ShizukuManager.execute`, `ShizukuShellService`).
+  Next: reproduce on the S22 with Shizuku to see which call times out and why on Android 16; then fix the listing itself. The timeout only guarantees the UI moves on.
   Evidence: https://github.com/SysAdminDoc/FileExplorer/issues/3
   Complexity: M
 
